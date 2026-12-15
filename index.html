@@ -60,7 +60,7 @@ button {
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
-  min-width: 4.5rem;
+  min-width: 5.5rem;
 }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -84,12 +84,26 @@ const status = document.getElementById("status");
 const audio = new Audio();
 let playingBtn = null;
 
-audio.addEventListener("ended", resetPlay);
-
 function resetPlay() {
   if (playingBtn) playingBtn.textContent = "Play";
   playingBtn = null;
 }
+
+function fail(btn) {
+  if (playingBtn === btn) playingBtn = null;
+  btn.textContent = "Failed";
+  setTimeout(() => {
+    if (playingBtn !== btn) btn.textContent = "Play";
+  }, 1500);
+}
+
+audio.addEventListener("ended", resetPlay);
+audio.addEventListener("playing", () => {
+  if (playingBtn) playingBtn.textContent = "Pause";
+});
+audio.addEventListener("error", () => {
+  if (playingBtn) fail(playingBtn);
+});
 
 async function find(n) {
   const id = "m" + String(n).padStart(2, "0");
@@ -144,13 +158,12 @@ function add(t) {
       return;
     }
     resetPlay();
+    playingBtn = play;
+    play.textContent = "Loading";
     audio.src = t.url;
-    audio.play().then(() => {
-      play.textContent = "Pause";
-      playingBtn = play;
-    }).catch(() => {
-      play.textContent = "Failed";
-      setTimeout(() => { play.textContent = "Play"; }, 1500);
+    audio.play().catch(err => {
+      if (err && err.name === "AbortError") return;
+      if (playingBtn === play) fail(play);
     });
   });
 
